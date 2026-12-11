@@ -1,0 +1,9 @@
+{
+  "name": "My Worship Songbook",
+  "short_name": "Worship Songs",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b1427",
+  "theme_color": "#101b33",
+  "description": "Worship song library and Sunday lineup"
+}
