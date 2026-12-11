@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="tl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101b33">
+<title>My Worship Songbook</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#0b1427;--p:#14213b;--q:#1a2b49;--g:#e5bd67;--t:#f5f2e9;--m:#aab6c9;--l:#2b3d5e}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(160deg,var(--bg),#17233b);color:var(--t);font:16px system-ui;min-height:100vh}
+header{padding:18px;background:#0b1427ed;position:sticky;top:0;z-index:5;border-bottom:1px solid var(--l)}
+.brand,.badge{color:var(--g);font-size:12px;font-weight:800;letter-spacing:1px}
+.title{font-size:25px;font-weight:800}.sub,.small{color:var(--m);font-size:13px}
+main{max-width:850px;margin:auto;padding:14px 12px 70px}
+.tabs,.actions,.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tabs{margin:8px 0 16px;overflow:auto}
+button,.tab{background:var(--q);border:1px solid var(--l);color:var(--t);padding:11px 14px;border-radius:12px;font-weight:650;cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}
+.active,.primary{background:var(--g);color:#182238;border-color:var(--g)}
+.panel,.line-card{background:var(--p);border:1px solid var(--l);border-radius:17px;padding:15px;margin:12px 0}
+h2{font-size:18px;margin:0 0 12px}
+input,textarea,select{width:100%;background:#0d1930;color:var(--t);border:1px solid var(--l);border-radius:10px;padding:12px;margin:6px 0 12px;font:inherit}
+textarea{min-height:110px}label{font-size:13px;color:var(--m)}
+.song,.line{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--l)}
+.song:last-child,.line:last-child{border:0}.song button,.line button{padding:8px}
+.hidden{display:none!important}.muted{color:var(--m)}
+.lyrics{white-space:pre-wrap;line-height:1.85;font-size:17px}
+.chords{white-space:pre-wrap;color:var(--g);font:700 19px/1.8 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}
+.line-card{margin:14px 0;padding:18px}
+.line-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.line-title{font-size:20px;font-weight:800}
+.line-meta{color:var(--m);font-size:13px;margin-top:4px}
+.section-label{font-size:11px;letter-spacing:1.2px;color:var(--m);font-weight:800;margin:18px 0 5px}
+.line-chords{border-left:3px solid var(--g);padding:8px 12px;background:#0d1930;border-radius:8px}
+.line-lyrics{white-space:pre-wrap;line-height:1.8;font-size:16px;margin-top:12px}
+.line-actions{display:flex;gap:7px;flex-wrap:wrap}
+.stage-overlay{position:fixed;inset:0;z-index:20;background:#080f1e;color:#fff;display:none;overflow:auto}
+.stage-overlay.open{display:block}
+.stage-top{position:sticky;top:0;background:#080f1eee;border-bottom:1px solid #34435d;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;z-index:2}
+.stage-content{max-width:1100px;margin:auto;padding:18px 22px 110px}
+.stage-count{color:#b8c3d5;font-size:13px}
+.stage-title{font-size:clamp(26px,5vw,44px);font-weight:850;margin:12px 0 4px}
+.stage-meta{color:#b8c3d5;margin-bottom:18px}
+.stage-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.stage-tools button{font-size:17px;min-width:48px}
+.stage-key{font-weight:800;color:var(--g);min-width:80px;text-align:center}
+.stage-chords{font:800 clamp(22px,4vw,34px)/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;color:#f0c96f;white-space:pre-wrap;overflow-wrap:anywhere;background:#14213b;padding:14px;border-radius:12px}
+.stage-lyrics{font-size:clamp(20px,3.5vw,30px);line-height:1.85;white-space:pre-wrap;margin-top:12px}
+.stage-nav{position:fixed;bottom:0;left:0;right:0;background:#080f1ef2;border-top:1px solid #34435d;padding:12px;display:flex;justify-content:center;gap:12px;z-index:3}
+.stage-nav button{min-width:120px;font-size:16px}
+.footer{text-align:center;color:var(--m);font-size:12px;padding:18px}
+@media(min-width:700px){.line-card{padding:22px}.line-lyrics{font-size:18px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">CHURCH WORSHIP TEAM</div>
+  <div class="title">My Worship Songbook</div>
+  <div class="sub">Your worship songs, chords, and service lineup.</div>
+</header>
+<main>
+<nav class="tabs">
+  <button class="tab active" data-tab="library">Songs</button>
+  <button class="tab" data-tab="lineup">Sunday Lineup</button>
+  <button class="tab" data-tab="editor">＋ Add Song</button>
+</nav>
+
+<section id="library">
+  <div class="panel">
+    <input id="search" placeholder="Search song title or artist…">
+    <div class="row"><span class="badge" id="count"></span><button class="primary" id="new">＋ New Song</button></div>
+  </div>
+  <div class="panel" id="list"></div>
+  <div class="panel">
+    <h2>Backup / Restore</h2>
+    <p class="small">I-export ang songs at Sunday lineup para may kopya ka. Hindi binabago ng backup ang kasalukuyang data.</p>
+    <div class="actions">
+      <button id="export">Export Backup</button>
+      <button id="importBtn">Import Backup</button>
+      <input id="importFile" type="file" accept="application/json" class="hidden">
+    </div>
+  </div>
+</section>
+
+<section id="lineup" class="hidden">
+  <div class="panel">
+    <h2>Sunday Worship Lineup</h2>
+    <p class="small">Makikita rito agad ang chords at lyrics ng bawat kantang nasa lineup.</p>
+    <div id="lineupList"></div>
+    <label for="pick">Add song to lineup</label>
+    <select id="pick"><option value="">＋ Add a song</option></select>
+    <div class="actions"><button id="clear">Clear Lineup</button><button class="primary" id="startStage">▶ Start Stage Mode</button></div>
+  </div>
+</section>
+
+<section id="editor" class="hidden">
+  <div class="panel">
+    <h2 id="editHead">Add a Song</h2>
+    <label>Song title</label><input id="title" placeholder="Song title">
+    <label>Artist / source</label><input id="artist" placeholder="Optional">
+    <div class="row">
+      <div style="flex:1"><label>Original key</label><input id="key" placeholder="e.g. G"></div>
+      <div style="flex:1"><label>Tempo</label><input id="tempo" placeholder="e.g. 72 BPM"></div>
+    </div>
+    <label>Chords</label><textarea id="chords" placeholder="G  D  Em  C"></textarea>
+    <label>Lyrics</label><textarea id="lyrics" placeholder="Ilagay ang lyrics na mayroon kang karapatang gamitin…"></textarea>
+    <div class="actions"><button class="primary" id="save">Save Song</button><button id="cancel">Cancel</button></div>
+  </div>
+</section>
+
+<section id="viewer" class="hidden">
+  <div class="panel">
+    <button id="back">← Back</button>
+    <p class="badge" id="vArtist"></p><h2 id="vTitle"></h2><p class="small" id="vMeta"></p>
+    <div class="row"><button id="down">− Semitone</button><strong id="shift">0</strong><button id="up">＋ Semitone</button></div>
+    <h2 style="margin-top:20px">Chords</h2><div class="chords" id="vChords"></div>
+    <h2 style="margin-top:20px">Lyrics</h2><div class="lyrics" id="vLyrics"></div>
+    <div class="actions" style="margin-top:20px"><button id="edit">Edit</button><button id="del">Delete</button><button onclick="print()">Print</button></div>
+  </div>
+</section>
+<div class="footer">Saved on this device • Keep a separate backup</div>
+</main>
+
+<div id="stage" class="stage-overlay" aria-hidden="true">
+  <div class="stage-top">
+    <div><strong>MY WORSHIP SONGBOOK</strong><div class="stage-count" id="stageCount"></div></div>
+    <button id="closeStage">✕ Exit</button>
+  </div>
+  <div class="stage-content">
+    <div class="stage-title" id="stageTitle"></div>
+    <div class="stage-meta" id="stageMeta"></div>
+    <div class="stage-tools">
+      <button id="stageDown" aria-label="Transpose down">−</button>
+      <div class="stage-key" id="stageKey">Original key</div>
+      <button id="stageUp" aria-label="Transpose up">＋</button>
+      <button id="resetTranspose">Reset key</button>
+      <button id="fullScreen">Full screen</button>
+    </div>
+    <div class="section-label">CHORDS</div><div class="stage-chords" id="stageChords"></div>
+    <div class="section-label">LYRICS</div><div class="stage-lyrics" id="stageLyrics"></div>
+  </div>
+  <div class="stage-nav"><button id="stagePrev">← Previous</button><button id="stageNext" class="primary">Next Song →</button></div>
+</div>
+
+<script>
+const seed=[
+ {id:'a',title:'Siyasatin Mo Hesus',artist:'',key:'',tempo:'',chords:'',lyrics:''},
+ {id:'b',title:'Lilim',artist:'Victory Worship',key:'',tempo:'',chords:'',lyrics:''}
+];
+let songs;
+try { songs=JSON.parse(localStorage.getItem('mws.songs')) || seed; if(!Array.isArray(songs)) songs=seed; }
+catch(e){ songs=seed; }
+let editId=null,current=null,shift=0,stageIndex=0;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const getLineup=()=>{try{return JSON.parse(localStorage.getItem('mws.lineup')||'[]')}catch(e){return []}};
+function saveData(){localStorage.setItem('mws.songs',JSON.stringify(songs));render()}
+function tab(id){['library','lineup','editor','viewer'].forEach(x=>$(x).classList.toggle('hidden',x!==id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===id))}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+
+function render(){
+ const q=$('search').value.toLowerCase();
+ $('count').textContent=songs.length+' SONGS';
+ $('list').innerHTML=songs.filter(s=>(s.title+' '+s.artist).toLowerCase().includes(q)).sort((a,b)=>a.title.localeCompare(b.title)).map(s=>
+  `<div class="song"><div><b>${esc(s.title)}</b><div class="small">${esc(s.artist)} ${s.key?'· Key '+esc(s.key):''}</div></div><button data-open="${esc(s.id)}">Open →</button></div>`
+ ).join('')||'<p class="muted">Walang nahanap.</p>';
+ document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openSong(b.dataset.open));
+ const lineup=getLineup();
+ $('lineupList').innerHTML=lineup.map((id,i)=>{
+  const s=songs.find(x=>x.id===id); if(!s)return '';
+  return `<article class="line-card">
+   <div class="line-head"><div><div class="line-title">${i+1}. ${esc(s.title)}</div><div class="line-meta">${esc(s.artist)} ${s.key?'· Original key: '+esc(s.key):''} ${s.tempo?'· '+esc(s.tempo):''}</div></div>
+   <div class="line-actions"><button data-stage="${i}">Stage view</button><button data-rm="${i}">Remove</button></div></div>
+   <div class="section-label">CHORDS</div><div class="line-chords chords">${esc(s.chords||'Wala pang chords na nailalagay.')}</div>
+   <div class="section-label">LYRICS</div><div class="line-lyrics">${esc(s.lyrics||'Wala pang lyrics na nailalagay.')}</div>
+  </article>`;
+ }).join('')||'<p class="muted">Wala pang lineup. Pumili ng kanta sa ibaba para magsimula.</p>';
+ document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{let a=getLineup();a.splice(+b.dataset.rm,1);localStorage.setItem('mws.lineup',JSON.stringify(a));render()});
+ document.querySelectorAll('[data-stage]').forEach(b=>b.onclick=()=>{stageIndex=+b.dataset.stage;openStage()});
+ $('pick').innerHTML='<option value="">＋ Add a song</option>'+songs.map(s=>`<option value="${esc(s.id)}">${esc(s.title)}</option>`).join('');
+}
+function blank(){['title','artist','key','tempo','chords','lyrics'].forEach(x=>$(x).value='')}
+function editor(s){editId=s?.id||null;blank();$('editHead').textContent=s?'Edit Song':'Add a Song';if(s){$('title').value=s.title;$('artist').value=s.artist;$('key').value=s.key;$('tempo').value=s.tempo;$('chords').value=s.chords;$('lyrics').value=s.lyrics}tab('editor')}
+$('new').onclick=()=>editor();
+$('cancel').onclick=()=>tab('library');
+$('save').onclick=()=>{
+ if(!$('title').value.trim())return alert('Ilagay ang song title.');
+ const s={id:editId||'s'+Date.now(),title:$('title').value.trim(),artist:$('artist').value.trim(),key:$('key').value.trim(),tempo:$('tempo').value.trim(),chords:$('chords').value,lyrics:$('lyrics').value};
+ songs=editId?songs.map(x=>x.id===editId?s:x):[...songs,s];saveData();tab('library')
+};
+$('search').oninput=render;
+const ns=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const map={'C':0,'B#':0,'C#':1,'Db':1,'D':2,'D#':3,'Eb':3,'E':4,'Fb':4,'E#':5,'F':5,'F#':6,'Gb':6,'G':7,'G#':8,'Ab':8,'A':9,'A#':10,'Bb':10,'B':11,'Cb':11};
+function trans(text,n){
+ const steps=((Number(n)||0)%12+12)%12;
+ if(!steps)return String(text||'');
+ return String(text||'').replace(/(^|[^A-Za-z])([A-G](?:#|b)?)(?=(?:maj|min|m|sus|dim|aug|add|[0-9]|\/|$|[^A-Za-z0-9]))/g,(all,prefix,chord)=>{
+  if(map[chord]===undefined)return all;
+  return prefix+ns[(map[chord]+steps)%12];
+ });
+}
+function update(){
+ const s=songs.find(x=>x.id===current);if(!s)return;
+ $('shift').textContent=(shift>0?'+':'')+shift;
+ $('vChords').textContent=s.chords?trans(s.chords,shift):'Wala pang chords.';
+}
+function openSong(id){
+ current=id;shift=0;const s=songs.find(x=>x.id===id);if(!s)return;
+ $('vTitle').textContent=s.title;$('vArtist').textContent=s.artist;
+ $('vMeta').textContent=[s.key?'Original key: '+s.key:'',s.tempo].filter(Boolean).join(' · ');
+ $('vLyrics').textContent=s.lyrics||'Wala pang lyrics na nailalagay.';update();tab('viewer');
+}
+$('up').onclick=()=>{shift++;update()};$('down').onclick=()=>{shift--;update()};
+$('back').onclick=()=>tab('library');
+$('edit').onclick=()=>editor(songs.find(x=>x.id===current));
+$('del').onclick=()=>{if(confirm('Burahin ang kantang ito?')){songs=songs.filter(x=>x.id!==current);saveData();tab('library')}};
+$('pick').onchange=e=>{if(!e.target.value)return;let a=getLineup();a.push(e.target.value);localStorage.setItem('mws.lineup',JSON.stringify(a));e.target.value='';render()};
+$('clear').onclick=()=>{if(confirm('I-clear ang lineup?')){localStorage.removeItem('mws.lineup');render()}};
+
+function openStage(){
+ const a=getLineup();if(!a.length){alert('Wala pang kanta sa Sunday Lineup. Magdagdag muna ng kanta.');return}
+ if(stageIndex<0)stageIndex=0;if(stageIndex>=a.length)stageIndex=a.length-1;
+ shift=0;$('stage').classList.add('open');$('stage').setAttribute('aria-hidden','false');renderStage();
+}
+function renderStage(){
+ const a=getLineup();const id=a[stageIndex];const s=songs.find(x=>x.id===id);
+ if(!s){$('stageTitle').textContent='Song not found';$('stageChords').textContent='';$('stageLyrics').textContent='';return}
+ $('stageCount').textContent=`SONG ${stageIndex+1} OF ${a.length}`;
+ $('stageTitle').textContent=s.title;
+ $('stageMeta').textContent=[s.artist,s.key?'Original key: '+s.key:'',s.tempo].filter(Boolean).join(' · ');
+ $('stageKey').textContent=(s.key?'Key '+trans(s.key,shift):'Transpose')+(shift?` (${shift>0?'+':''}${shift})`:'');
+ $('stageChords').textContent=s.chords?trans(s.chords,shift):'Wala pang chords na nailalagay.';
+ $('stageLyrics').textContent=s.lyrics||'Wala pang lyrics na nailalagay.';
+ $('stagePrev').disabled=stageIndex===0;$('stageNext').disabled=stageIndex===a.length-1;
+}
+function closeStage(){$('stage').classList.remove('open');$('stage').setAttribute('aria-hidden','true')}
+$('startStage').onclick=()=>{stageIndex=0;openStage()};
+$('closeStage').onclick=closeStage;
+$('stagePrev').onclick=()=>{if(stageIndex>0){stageIndex--;shift=0;renderStage()}};
+$('stageNext').onclick=()=>{const a=getLineup();if(stageIndex<a.length-1){stageIndex++;shift=0;renderStage()}};
+$('stageUp').onclick=()=>{shift++;renderStage()};
+$('stageDown').onclick=()=>{shift--;renderStage()};
+$('resetTranspose').onclick=()=>{shift=0;renderStage()};
+$('fullScreen').onclick=async()=>{try{if(!document.fullscreenElement)await $('stage').requestFullscreen();else await document.exitFullscreen()}catch(e){alert('Hindi available ang full-screen sa browser na ito. Maaari pa ring gamitin ang Stage Mode.')}};
+document.addEventListener('keydown',e=>{if(!$('stage').classList.contains('open'))return;if(e.key==='Escape')closeStage();if(e.key==='ArrowRight')$('stageNext').click();if(e.key==='ArrowLeft')$('stagePrev').click()});
+
+$('export').onclick=()=>{
+ const data={app:'My Worship Songbook',version:1,songs,lineup:getLineup(),exportedAt:new Date().toISOString()};
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');a.href=url;a.download='my-worship-songbook-backup.json';a.click();URL.revokeObjectURL(url);
+};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{const d=JSON.parse(await f.text());if(!Array.isArray(d.songs)||!Array.isArray(d.lineup))throw new Error('Invalid backup');
+  if(!confirm('I-restore ang backup? Papalitan nito ang kasalukuyang songs at lineup sa device na ito.'))return;
+  songs=d.songs;localStorage.setItem('mws.songs',JSON.stringify(songs));localStorage.setItem('mws.lineup',JSON.stringify(d.lineup));render();alert('Na-restore ang backup.');
+ }catch(err){alert('Hindi mabasa ang backup file. Pumili ng valid My Worship Songbook JSON backup.')}
+ e.target.value='';
+};
+render();
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body>
+</html>
