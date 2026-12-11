@@ -192,11 +192,13 @@ $('save').onclick=()=>{
 };
 $('search').oninput=render;
 const ns=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-const map={'C':0,'C#':1,'Db':1,'D':2,'D#':3,'Eb':3,'E':4,'F':5,'F#':6,'Gb':6,'G':7,'G#':8,'Ab':8,'A':9,'A#':10,'Bb':10,'B':11};
+const map={'C':0,'B#':0,'C#':1,'Db':1,'D':2,'D#':3,'Eb':3,'E':4,'Fb':4,'E#':5,'F':5,'F#':6,'Gb':6,'G':7,'G#':8,'Ab':8,'A':9,'A#':10,'Bb':10,'B':11,'Cb':11};
 function trans(text,n){
- return String(text||'').replace(/(^|[^A-Za-z])([A-G](?:#|b)?)(?=m|maj|min|sus|dim|aug|add|\\d|\\b)/g,(all,prefix,chord)=>{
+ const steps=((Number(n)||0)%12+12)%12;
+ if(!steps)return String(text||'');
+ return String(text||'').replace(/(^|[^A-Za-z])([A-G](?:#|b)?)(?=(?:maj|min|m|sus|dim|aug|add|[0-9]|\/|$|[^A-Za-z0-9]))/g,(all,prefix,chord)=>{
   if(map[chord]===undefined)return all;
-  return prefix+ns[((map[chord]+n)%12+12)%12];
+  return prefix+ns[(map[chord]+steps)%12];
  });
 }
 function update(){
