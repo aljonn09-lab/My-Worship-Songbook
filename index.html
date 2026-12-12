@@ -105,9 +105,90 @@ textarea{min-height:110px}label{font-size:13px;color:var(--m)}
       <div style="flex:1"><label>Tempo</label><input id="tempo" placeholder="e.g. 72 BPM"></div>
     </div>
     <label>Chords</label><textarea id="chords" placeholder="G  D  Em  C"></textarea>
-    <label>Lyrics</label><textarea id="lyrics" placeholder="Ilagay ang lyrics na mayroon kang karapatang gamitin…"></textarea>
-    <div class="actions"><button class="primary" id="save">Save Song</button><button id="cancel">Cancel</button></div>
+    
+<label>Lyrics</label>
+<textarea id="lyrics" placeholder="Ilagay ang lyrics na mayroon kang karapatang gamitin…"></textarea>
+
+<div class="panel" id="chartEditor">
+  <h2>Professional Chord Chart</h2>
+  <p class="small">Buuin ang kanta gamit ang sections, measures at chord positions.</p>
+
+  <label>Time Signature</label>
+  <select id="chartTime">
+    <option value="4/4">4/4</option>
+    <option value="3/4">3/4</option>
+    <option value="6/8">6/8</option>
+    <option value="2/4">2/4</option>
+  </select>
+
+  <label>Song Section</label>
+  <div class="row">
+    <select id="chartSection" style="flex:1">
+      <option value="">Select section</option>
+    </select>
+    <button type="button" id="addSection">＋ Section</button>
   </div>
+
+  <label>New Section Name</label>
+  <select id="newSectionName">
+    <option>Intro</option>
+    <option>Verse</option>
+    <option>Pre-Chorus</option>
+    <option>Chorus</option>
+    <option>Bridge</option>
+    <option>Instrumental</option>
+    <option>Outro</option>
+  </select>
+
+  <div class="actions">
+    <button type="button" id="addMeasure">＋ Add Measure</button>
+  </div>
+
+  <div id="chartMeasures"></div>
+
+  <div class="panel">
+    <h2>Add Chord</h2>
+
+    <label>Measure</label>
+    <select id="chordMeasure">
+      <option value="">Select measure</option>
+    </select>
+
+    <label>Chord</label>
+    <input id="chordSymbol" placeholder="e.g. G, Am7, D/F#">
+
+    <label>Beat</label>
+    <select id="chordBeat">
+      <option value="1">Beat 1</option>
+      <option value="2">Beat 2</option>
+      <option value="3">Beat 3</option>
+      <option value="4">Beat 4</option>
+      <option value="5">Beat 5</option>
+      <option value="6">Beat 6</option>
+    </select>
+
+    <label>Subdivision</label>
+    <select id="chordSubdivision">
+      <option value="0">On the beat</option>
+      <option value="0.5">And (&)</option>
+      <option value="0.25">First sixteenth</option>
+      <option value="0.75">Third sixteenth</option>
+    </select>
+
+    <button type="button" class="primary" id="addChord">＋ Add Chord</button>
+  </div>
+
+  <h2>Chart Preview</h2>
+  <div id="chartPreview" class="line-card">
+    <p class="small">Wala pang measures. Magdagdag muna ng section at measure.</p>
+  </div>
+</div>
+
+<div class="actions">
+  <button class="primary" id="save">Save Song</button>
+  <button id="cancel">Cancel</button>
+</div>
+
 </section>
 
 <section id="viewer" class="hidden">
@@ -263,5 +344,304 @@ $('importFile').onchange=async e=>{
 render();
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
+<script>
+(function () {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  const engine = window.ChartEngine;
+
+  if (!engine) {
+    alert('Chart Engine is not loaded.');
+    return;
+  }
+
+  let chartDraft = engine.createEmptyChart();
+  let chartShift = 0;
+
+  const copy = value => JSON.parse(JSON.stringify(value));
+
+  function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    })[char]);
+  }
+
+  function getSelectedSection() {
+    return chartDraft.sections.find(
+      section => section.id === $('chartSection').value
+    );
+  }
+
+  function getSelectedMeasure() {
+    const section = getSelectedSection();
+    if (!section) return null;
+
+    return section.measures.find(
+      measure => measure.id === $('chordMeasure').value
+    ) || null;
+  }
+
+  function refreshSelectors() {
+    const previousSection = $('chartSection').value;
+
+    $('chartSection').innerHTML =
+      '<option value="">Select section</option>' +
+      chartDraft.sections.map(section =>
+        `<option value="${escapeHTML(section.id)}">${escapeHTML(section.name)}</option>`
+      ).join('');
+
+    if (chartDraft.sections.some(s => s.id === previousSection)) {
+      $('chartSection').value = previousSection;
+    } else if (chartDraft.sections.length) {
+      $('chartSection').value = chartDraft.sections[0].id;
+    }
+
+    const section = getSelectedSection();
+
+    $('chordMeasure').innerHTML =
+      '<option value="">Select measure</option>' +
+      (section ? section.measures : []).map(measure =>
+        `<option value="${escapeHTML(measure.id)}">Measure ${measure.number}</option>`
+      ).join('');
+
+    updateBeatOptions();
+  }
+
+  function updateBeatOptions() {
+    const section = getSelectedSection();
+    const measure = section?.measures.find(
+      item => item.id === $('chordMeasure').value
+    );
+
+    const beats = measure?.beats ||
+      Number(chartDraft.timeSignature.beats) || 4;
+
+    $('chordBeat').innerHTML = Array.from(
+      { length: beats },
+      (_, index) => `<option value="${index + 1}">Beat ${index + 1}</option>`
+    ).join('');
+  }
+
+  function renderMeasures() {
+    const section = getSelectedSection();
+
+    $('chartMeasures').innerHTML = section
+      ? section.measures.map(measure => `
+        <div class="panel">
+          <strong>Measure ${measure.number}</strong>
+          <div class="small">
+            ${measure.chords.length} chord(s)
+          </div>
+          <div class="chords">
+            ${measure.chords.map(chord =>
+              escapeHTML(chord.symbol)
+            ).join('  ') || 'No chords yet'}
+          </div>
+        </div>
+      `).join('') || '<p class="small">Wala pang measures sa section na ito.</p>'
+      : '<p class="small">Pumili o gumawa muna ng section.</p>';
+  }
+
+  function renderPreview() {
+    const displayed = engine.transposeChart(chartDraft, chartShift);
+
+    const controls = $('chartTransposeControls');
+    controls.querySelector('#chartShiftLabel').textContent =
+      (chartShift > 0 ? '+' : '') + chartShift + ' semitones';
+
+    $('chartPreview').innerHTML =
+      displayed.sections.map(section => `
+        <div class="section-label">${escapeHTML(section.name)}</div>
+        ${section.measures.map(measure => `
+          <div style="border:1px solid var(--g);border-radius:8px;padding:12px;margin:8px 0">
+            <div class="small">BAR ${measure.number}</div>
+            <div class="chords">
+              ${measure.chords.map(chord =>
+                `${escapeHTML(chord.symbol)} <span class="small">(${chord.beat}${chord.subdivision ? '+' + chord.subdivision : ''})</span>`
+              ).join('　') || '—'}
+            </div>
+            ${measure.rhythm ? `<div class="small">Rhythm: ${escapeHTML(measure.rhythm)}</div>` : ''}
+            ${measure.lyrics ? `<div class="line-lyrics">${escapeHTML(measure.lyrics)}</div>` : ''}
+          </div>
+        `).join('')}
+      `).join('') ||
+      '<p class="small">Wala pang measures. Magdagdag muna ng section at measure.</p>';
+  }
+
+  function renderChartEditor() {
+    refreshSelectors();
+    renderMeasures();
+    renderPreview();
+  }
+
+  // Add transpose controls to the chart preview.
+  const controls = document.createElement('div');
+  controls.id = 'chartTransposeControls';
+  controls.className = 'actions';
+  controls.style.margin = '10px 0';
+  controls.innerHTML = `
+    <button type="button" id="chartTransposeDown">− Semitone</button>
+    <strong id="chartShiftLabel">0 semitones</strong>
+    <button type="button" id="chartTransposeUp">＋ Semitone</button>
+    <button type="button" id="chartTransposeReset">Reset</button>
+  `;
+
+  $('chartPreview').parentNode.insertBefore(
+    controls,
+    $('chartPreview')
+  );
+
+  $('chartTransposeDown').onclick = () => {
+    chartShift--;
+    renderPreview();
+  };
+
+  $('chartTransposeUp').onclick = () => {
+    chartShift++;
+    renderPreview();
+  };
+
+  $('chartTransposeReset').onclick = () => {
+    chartShift = 0;
+    renderPreview();
+  };
+
+  $('chartTime').onchange = () => {
+    const parts = $('chartTime').value.split('/');
+    chartDraft.timeSignature = {
+      beats: Number(parts[0]),
+      unit: Number(parts[1])
+    };
+    renderChartEditor();
+  };
+
+  $('chartSection').onchange = renderChartEditor;
+
+  $('chordMeasure').onchange = updateBeatOptions;
+
+  $('addSection').onclick = () => {
+    const section = engine.createSection(
+      $('newSectionName').value
+    );
+
+    chartDraft.sections.push(section);
+    $('chartSection').value = section.id;
+    renderChartEditor();
+  };
+
+  $('addMeasure').onclick = () => {
+    const section = getSelectedSection();
+
+    if (!section) {
+      alert('Pumili o gumawa muna ng section.');
+      return;
+    }
+
+    const number = section.measures.length + 1;
+    const measure = engine.createMeasure(
+      number,
+      chartDraft.timeSignature.beats
+    );
+
+    section.measures.push(measure);
+    renderChartEditor();
+    $('chordMeasure').value = measure.id;
+    updateBeatOptions();
+  };
+
+  $('addChord').onclick = () => {
+    const measure = getSelectedMeasure();
+    const symbol = $('chordSymbol').value.trim();
+
+    if (!measure) {
+      alert('Pumili muna ng measure.');
+      return;
+    }
+
+    if (!symbol) {
+      alert('Ilagay muna ang chord.');
+      return;
+    }
+
+    try {
+      engine.addChord(
+        measure,
+        symbol,
+        Number($('chordBeat').value),
+        Number($('chordSubdivision').value)
+      );
+
+      $('chordSymbol').value = '';
+      renderChartEditor();
+      $('chordMeasure').value = measure.id;
+      updateBeatOptions();
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+
+  // Keep the existing editor and load each song's saved chart.
+  const originalEditor = window.editor;
+
+  if (typeof originalEditor === 'function') {
+    window.editor = function (song) {
+      originalEditor(song);
+
+      chartDraft = song?.chart
+        ? copy(song.chart)
+        : engine.createEmptyChart();
+
+      chartShift = 0;
+
+      $('chartTime').value =
+        `${chartDraft.timeSignature.beats}/${chartDraft.timeSignature.unit}`;
+
+      renderChartEditor();
+    };
+  }
+
+  // Save the chart together with the song.
+  $('save').onclick = () => {
+    const title = $('title').value.trim();
+
+    if (!title) {
+      alert('Ilagay ang song title.');
+      return;
+    }
+
+    const validation = engine.validateChart(chartDraft);
+
+    if (!validation.valid) {
+      alert(validation.message);
+      return;
+    }
+
+    const song = {
+      id: editId || 's' + Date.now(),
+      title,
+      artist: $('artist').value.trim(),
+      key: $('key').value.trim(),
+      tempo: $('tempo').value.trim(),
+      chords: $('chords').value,
+      lyrics: $('lyrics').value,
+      chart: copy(chartDraft)
+    };
+
+    songs = editId
+      ? songs.map(item => item.id === editId ? song : item)
+      : [...songs, song];
+
+    saveData();
+    tab('library');
+  };
+
+})();
+</script>
+
 </body>
 </html>
