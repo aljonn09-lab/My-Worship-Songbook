@@ -317,8 +317,7 @@ function songChordText(song, semitones = 0) {
 function update(){
  const s=songs.find(x=>x.id===current);if(!s)return;
  $('shift').textContent=(shift>0?'+':'')+shift;
- $('vChords').textContent=s.chords?trans(s.chords,shift):'Wala pang chords.';
-}
+$('vChords').textContent=songChordText(s,shift);
 function openSong(id){
  current=id;shift=0;const s=songs.find(x=>x.id===id);if(!s)return;
  $('vTitle').textContent=s.title;$('vArtist').textContent=s.artist;
