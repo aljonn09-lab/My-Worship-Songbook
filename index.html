@@ -282,6 +282,38 @@ function trans(text,n){
   return prefix+ns[(map[chord]+steps)%12];
  });
 }
+
+function songChordText(song, semitones = 0) {
+  if (song.chart && Array.isArray(song.chart.sections)) {
+    const chart = window.ChartEngine.transposeChart(
+      song.chart,
+      semitones
+    );
+
+    const sections = chart.sections
+      .filter(section => section.measures.length)
+      .map(section => {
+        const bars = section.measures.map(measure => {
+          const chords = measure.chords.map(chord => {
+            const position = chord.beat +
+              (chord.subdivision ? '+' + chord.subdivision : '');
+            return position + ': ' + chord.symbol;
+          });
+
+          return '| ' + (chords.join('   ') || '—') + ' |';
+        });
+
+        return section.name + '\n' + bars.join('\n');
+      });
+
+    if (sections.length) return sections.join('\n\n');
+  }
+
+  return song.chords
+    ? trans(song.chords, semitones)
+    : 'Wala pang chords na nailalagay.';
+}
+  
 function update(){
  const s=songs.find(x=>x.id===current);if(!s)return;
  $('shift').textContent=(shift>0?'+':'')+shift;
