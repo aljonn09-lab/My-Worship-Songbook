@@ -343,7 +343,7 @@ function renderStage(){
  $('stageTitle').textContent=s.title;
  $('stageMeta').textContent=[s.artist,s.key?'Original key: '+s.key:'',s.tempo].filter(Boolean).join(' · ');
  $('stageKey').textContent=(s.key?'Key '+trans(s.key,shift):'Transpose')+(shift?` (${shift>0?'+':''}${shift})`:'');
- $('stageChords').textContent=s.chords?trans(s.chords,shift):'Wala pang chords na nailalagay.';
+ $('stageChords').textContent=songChordText(s,shift);
  $('stageLyrics').textContent=s.lyrics||'Wala pang lyrics na nailalagay.';
  $('stagePrev').disabled=stageIndex===0;$('stageNext').disabled=stageIndex===a.length-1;
 }
