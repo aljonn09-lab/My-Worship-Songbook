@@ -254,7 +254,7 @@ function render(){
   return `<article class="line-card">
    <div class="line-head"><div><div class="line-title">${i+1}. ${esc(s.title)}</div><div class="line-meta">${esc(s.artist)} ${s.key?'· Original key: '+esc(s.key):''} ${s.tempo?'· '+esc(s.tempo):''}</div></div>
    <div class="line-actions"><button data-stage="${i}">Stage view</button><button data-rm="${i}">Remove</button></div></div>
-   <div class="section-label">CHORDS</div><div class="line-chords chords">${esc(s.chords||'Wala pang chords na nailalagay.')}</div>
+   <div class="section-label">CHORDS</div><div class="line-chords chords">${esc(songChordText(s,0))}</div>
    <div class="section-label">LYRICS</div><div class="line-lyrics">${esc(s.lyrics||'Wala pang lyrics na nailalagay.')}</div>
   </article>`;
  }).join('')||'<p class="muted">Wala pang lineup. Pumili ng kanta sa ibaba para magsimula.</p>';
